@@ -1,12 +1,138 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My GitHub Pages Site</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>東京都 超高層ビルマップ</title>
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
-    <h1>Welcome to My GitHub Pages Site</h1>
-    <p>This is my first GitHub Pages deployment!</p>
+<header id="custom-header">
+    <a href="https://www.tokyo-np.co.jp/" target="_blank" rel="noopener noreferrer" class="header-left">
+        <img src="tokyologo.svg" alt="東京新聞">
+    </a>
+    <div id="header-title">東京都 <span style="display:inline-block;">超高層ビルマップ</span></div>
+    <a href="https://stg-www.tokyo-np.co.jp/test20260410" target="_blank" rel="noopener noreferrer" class="header-right">
+        <img src="henbo.svg" alt="リンク">
+    </a>
+</header>
+<div id="app-container">
+    <div id="top-panels">
+        <div id="side-panel">
+            <div class="area-panel" id="area-part">
+                <div class="area-left-fixed">
+                    <div class="sidebar-title">エリア別建築数</div>
+                    <div id="all-ward-btn" class="ward-row active" data-ward="全域" tabindex="0" role="button">
+                        <span class="ward-name">全域</span>
+                        <span class="ward-count" id="count-全域">0</span>
+                    </div>
+                </div>
+                <div id="ward-list-wrapper">
+                    <div id="ward-list"></div>
+                </div>
+                <!-- フェードと矢印 -->
+                <div id="fade-top" class="scroll-fade scroll-fade-top"></div>
+                <div id="fade-bottom" class="scroll-fade scroll-fade-bottom"></div>
+                <div id="fade-left" class="scroll-fade scroll-fade-left"></div>
+                <div id="fade-right" class="scroll-fade scroll-fade-right"></div>
+
+                <button id="scroll-up" class="scroll-arrow scroll-arrow-up" aria-label="上へ">▲</button>
+                <button id="scroll-down" class="scroll-arrow scroll-arrow-down" aria-label="下へ">▼</button>
+                <button id="scroll-left" class="scroll-arrow scroll-arrow-left" aria-label="左へ">◀</button>
+                <button id="scroll-right" class="scroll-arrow scroll-arrow-right" aria-label="右へ">▶</button>
+            </div>
+        </div>
+        <div id="main-panel">
+            <div id="map-container">
+                <div id="map"></div>
+
+                <!-- 2D/3D 切り替えボタン（上下） -->
+                <div id="view-toggle-container" class="view-toggle-container">
+                    <button id="btn-2d" class="toggle-btn">2D</button>
+                    <button id="btn-3d" class="toggle-btn active">3D</button>
+                </div>
+
+                <!-- インフォメーションボタン -->
+                <div id="info-btn" title="使い方" tabindex="0" role="button">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>使い方</span>
+                </div>
+
+                <div id="tour-part" class="tour-panel-overlay">
+                    <div id="tour-main-content">
+                        <div id="tour-toggle-trigger" class="nav-mode-title" title="ここをクリックして開始" tabindex="0" role="button">建築順に詳細をたどる</div>
+                        <div id="building-nav">
+                            <button id="nav-play-text" class="tour-play-btn" title="自動再生/一時停止"><span id="play-icon">▶</span></button>
+                            <div class="nav-bottom-wrapper">
+                                <button id="nav-prev" class="nav-arrow-btn">←</button>
+                                <span id="nav-area-label">全域</span>
+                                <span id="building-nav-text">- / -</span>
+                                <button id="nav-next" class="nav-arrow-btn">→</button>
+                            </div>
+                            <button id="nav-close" title="終了">✖</button>
+                        </div>
+                    </div>
+                    <div id="tour-progress-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="bottom-panel">
+        <div id="chart-controls-left">
+            <div class="controls-wrapper" id="controls-part">
+                <div class="controls-row" id="main-controls-row">
+                    <div id="dateDisplayContainer" style="display: flex; align-items: center; justify-content: center; gap: 10px; order: 1;">
+                        <button id="year-prev" class="year-btn" style="background:transparent; border:none; cursor:pointer;" title="戻る">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="11 19 5 12 11 5" vector-effect="non-scaling-stroke"></polyline>
+                                <polyline points="18 19 12 12 18 5" vector-effect="non-scaling-stroke"></polyline>
+                            </svg>
+                        </button>
+                        <div id="dateDisplayMain" class="date-display" style="font-size: 34px; color: #38bdf8;">2025年</div>
+                        <button id="year-next" class="year-btn" style="background:transparent; border:none; cursor:pointer;" title="進む">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="13 19 19 12 13 5" vector-effect="non-scaling-stroke"></polyline>
+                                <polyline points="6 19 12 12 6 5" vector-effect="non-scaling-stroke"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                    <button id="toggleBtnMain" class="toggleBtn" style="background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: white;"><span>▶</span><span>再生</span></button>
+                    <input type="range" id="mobile-time-slider" min="0" max="100" value="0" style="display: none;">
+                </div>
+            </div>
+        </div>
+        <div id="chart-container">
+            <div class="vertical-label">高さ(m)</div>
+            <canvas id="building-chart"></canvas>
+            <div id="chart-tooltip" class="chart-tooltip"></div>
+            <div id="y-axis-labels"></div>
+            <div id="x-axis-labels"></div>
+            <div class="attribution">出典：東京都「建築統計年報」 地図データ：国土地理院 ※高さは小数第一位で四捨五入</div>
+        </div>
+    </div>
+</div>
+<div id="mobile-container"></div>
+
+<!-- 使い方コーチマーク（ステップ式） -->
+<div id="coach-overlay">
+    <div id="coach-mask"></div>
+    <div id="coach-tooltip">
+        <button id="coach-close-btn">✖</button>
+        <div id="coach-title"></div>
+        <div id="coach-text"></div>
+        <div class="coach-footer">
+            <button id="coach-prev">前へ</button>
+            <span id="coach-step-count"></span>
+            <button id="coach-next">次へ</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
